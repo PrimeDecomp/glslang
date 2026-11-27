@@ -3755,6 +3755,10 @@ void TParseContext::builtInOpCheck(const TSourceLoc& loc, const TFunction& fnCan
         } else if (imageType.getSampler().type == EbtFloat) {
             if (StartsWith(fnCandidate.getName(), "imageAtomicExchange")) {
                 // imageAtomicExchange doesn't require an extension
+            } else if (callNode.getOp() == EOpImageAtomicAdd &&
+                       argp->size() == (imageType.getSampler().isMultiSample() ? 4u : 3u)) {
+                const char* const extensions[] = { E_GL_EXT_shader_atomic_float, E_GL_NV_shader_atomic_float };
+                requireExtensions(loc, 2, extensions, fnCandidate.getName().c_str());
             } else if (StartsWith(fnCandidate.getName(), "imageAtomicAdd") ||
                        StartsWith(fnCandidate.getName(), "imageAtomicLoad") ||
                        StartsWith(fnCandidate.getName(), "imageAtomicStore")) {
@@ -3816,8 +3820,11 @@ void TParseContext::builtInOpCheck(const TSourceLoc& loc, const TFunction& fnCan
                    (arg0->getType().getVectorSize() == 2 || arg0->getType().getVectorSize() == 4 )) {
             requireExtensions(loc, 1, &E_GL_NV_shader_atomic_fp16_vector, fnCandidate.getName().c_str());
         } else if ((callNode.getOp() == EOpAtomicAdd || callNode.getOp() == EOpAtomicExchange) &&
-                   (arg0->getType().getBasicType() == EbtFloat ||
-                    arg0->getType().getBasicType() == EbtDouble)) {
+                   arg0->getType().getBasicType() == EbtFloat) {
+            const char* const extensions[] = { E_GL_EXT_shader_atomic_float, E_GL_NV_shader_atomic_float };
+            requireExtensions(loc, 2, extensions, fnCandidate.getName().c_str());
+        } else if ((callNode.getOp() == EOpAtomicAdd || callNode.getOp() == EOpAtomicExchange) &&
+                   arg0->getType().getBasicType() == EbtDouble) {
             requireExtensions(loc, 1, &E_GL_EXT_shader_atomic_float, fnCandidate.getName().c_str());
         } else if ((callNode.getOp() == EOpAtomicAdd || callNode.getOp() == EOpAtomicExchange ||
                     callNode.getOp() == EOpAtomicLoad || callNode.getOp() == EOpAtomicStore ||

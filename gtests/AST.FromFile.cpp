@@ -44,6 +44,23 @@ using CompileToAstTest = GlslangTest<::testing::TestWithParam<std::string>>;
 
 using CompileToAstTestNV = GlslangTest<::testing::TestWithParam<std::string>>;
 
+using ExtensionTest = GlslangTest<::testing::Test>;
+
+TEST_F(ExtensionTest, NvidiaFloatAtomics)
+{
+    std::string source;
+    tryLoadFile(GlobalTestSettings.testRoot + "/nvShaderAtomicFloat.frag", "input", &source);
+    const char* strings = source.c_str();
+    for (bool useDouble : {false, true}) {
+        glslang::TShader shader(EShLangFragment);
+        shader.setStrings(&strings, 1);
+        if (useDouble)
+            shader.setPreamble("#define TEST_DOUBLE 1\n");
+        EXPECT_EQ(shader.parse(GetDefaultResources(), 450, false, EShMsgDefault), !useDouble)
+            << shader.getInfoLog();
+    }
+}
+
 TEST_P(CompileToAstTest, FromFile)
 {
     loadFileCompileAndCheck(GlobalTestSettings.testRoot, GetParam(),

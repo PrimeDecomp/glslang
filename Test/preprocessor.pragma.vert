@@ -8,6 +8,9 @@
 #pragma undefined_pragma(x, 4)
 
 #pragma once
+#pragma unroll all
+#pragma unrollall
+#pragma operators += -= *= /= %= >> << >>= <<= &= |= ^= && || ^^ == != >= <= -- ++ ::
 
 int main() {
 }

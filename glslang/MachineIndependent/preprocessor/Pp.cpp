@@ -878,6 +878,10 @@ int TPpContext::CPPpragma(TPpToken* ppToken)
             tokens.push_back(ppToken->name);
             break;
         default:
+            if (token >= PPAtomAddAssign && token <= PpAtomColonColon) {
+                tokens.push_back(atomStrings.getString(token));
+                break;
+            }
             SrcStrName[0] = (char)token;
             SrcStrName[1] = '\0';
             tokens.push_back(SrcStrName);
