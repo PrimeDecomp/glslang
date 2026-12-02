@@ -61,6 +61,29 @@ TEST_F(ExtensionTest, NvidiaFloatAtomics)
     }
 }
 
+TEST_F(ExtensionTest, BindlessImageConstructors)
+{
+    const auto parse = [](const std::string& expression, bool enableExtension, bool valid) {
+        const std::string source = std::string("#version 450\n") +
+            (enableExtension ? "#extension GL_ARB_bindless_texture : require\n" : "") +
+            "uniform uvec2 handle; uniform ivec2 signedHandle; uniform uvec2 handles[2];"
+            "layout(location=0) out ivec2 size; void main() { size = " + expression + "; }";
+        const char* strings = source.c_str();
+        glslang::TShader shader(EShLangFragment);
+        shader.setStrings(&strings, 1);
+        EXPECT_EQ(shader.parse(GetDefaultResources(), 450, false, EShMsgDefault), valid)
+            << expression << ": " << shader.getInfoLog();
+    };
+    parse("imageSize(uimage2D(handle))", true, true);
+    parse("imageSize(iimage2D(signedHandle))", true, true);
+    parse("imageSize(image2D(uvec2(handle.y, handle.x)))", true, true);
+    parse("imageSize(uimage2D(handle))", false, false);
+    parse("imageSize(uimage2D(handles))", true, false);
+    parse("imageSize(uimage2D(handle.x))", true, false);
+    parse("imageSize(uimage2D(handle.x, handle.y))", true, false);
+    parse("textureSize(sampler2D(handle), 0)", true, true);
+}
+
 TEST_P(CompileToAstTest, FromFile)
 {
     loadFileCompileAndCheck(GlobalTestSettings.testRoot, GetParam(),
