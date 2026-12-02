@@ -61,6 +61,31 @@ TEST_F(ExtensionTest, NvidiaFloatAtomics)
     }
 }
 
+TEST_F(ExtensionTest, NvidiaImageFormats)
+{
+    const auto parse = [](const std::string& version, const std::string& directive,
+                          const std::string& format, const std::string& type, bool valid) {
+        const std::string source = "#version " + version + "\n" + directive +
+            "\n#ifndef GL_NV_image_formats\n#error Missing macro\n#endif\n"
+            "precision highp float; precision highp int; layout(" + format +
+            ") readonly uniform highp " + type + " img; void main(){}";
+        const char* strings = source.c_str();
+        glslang::TShader shader(EShLangFragment);
+        shader.setStrings(&strings, 1);
+        EXPECT_EQ(shader.parse(GetDefaultResources(), 450, false, EShMsgDefault), valid)
+            << source << ": " << shader.getInfoLog();
+    };
+    const std::string enable = "#extension GL_NV_image_formats : require";
+    parse("310 es", enable, "rg16f", "image2D", true);
+    parse("310 es", enable, "rgba16_snorm", "image2D", true);
+    parse("320 es", enable, "rg8i", "iimage2D", true);
+    parse("320 es", enable, "rgb10_a2ui", "uimage2D", true);
+    parse("310 es", "", "rg16f", "image2D", false);
+    parse("310 es", enable, "r64ui", "uimage2D", false);
+    parse("310 es", "#extension GL_NV_image_formats : disable", "r32ui", "uimage2D", true);
+    parse("450", enable, "rg16f", "image2D", true);
+}
+
 TEST_F(ExtensionTest, BindlessImageConstructors)
 {
     const auto parse = [](const std::string& expression, bool enableExtension, bool valid) {

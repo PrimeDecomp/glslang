@@ -7493,9 +7493,14 @@ void TParseContext::setLayoutQualifier(const TSourceLoc& loc, TPublicType& publi
     // TODO: compile-time performance: may need to stop doing linear searches
     for (TLayoutFormat format = (TLayoutFormat)(ElfNone + 1); format < ElfCount; format = (TLayoutFormat)(format + 1)) {
         if (id == TQualifier::getLayoutFormatString(format)) {
-            if ((format > ElfEsFloatGuard && format < ElfFloatGuard) ||
-                (format > ElfEsIntGuard && format < ElfIntGuard) ||
-                (format > ElfEsUintGuard && format < ElfCount))
+            const bool nvImageFormat = (format > ElfEsFloatGuard && format < ElfFloatGuard) ||
+                                       (format > ElfEsIntGuard && format < ElfR64i) ||
+                                       (format > ElfEsUintGuard && format < ElfR64ui);
+            if (isEsProfile() && nvImageFormat)
+                requireExtensions(loc, 1, &E_GL_NV_image_formats, "image load-store format");
+            else if ((format > ElfEsFloatGuard && format < ElfFloatGuard) ||
+                     (format > ElfEsIntGuard && format < ElfIntGuard) ||
+                     (format > ElfEsUintGuard && format < ElfCount))
                 requireProfile(loc, ENoProfile | ECoreProfile | ECompatibilityProfile, "image load-store format");
             profileRequires(loc, ENoProfile | ECoreProfile | ECompatibilityProfile, 420, E_GL_ARB_shader_image_load_store, "image load store");
             profileRequires(loc, EEsProfile, 310, E_GL_ARB_shader_image_load_store, "image load store");
