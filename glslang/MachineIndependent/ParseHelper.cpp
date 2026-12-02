@@ -5338,8 +5338,8 @@ bool TParseContext::constructorTextureSamplerError(const TSourceLoc& loc, const 
         TBasicType basicType = pType->getBasicType();
         bool isIntegerVec2 = ((basicType == EbtUint || basicType == EbtInt) && pType->getVectorSize() == 2);
         bool bindlessMode = extensionTurnedOn(E_GL_ARB_bindless_texture);
-        if (isIntegerVec2 && bindlessMode) {
-            if (pType->getSampler().isImage())
+        if (isIntegerVec2 && bindlessMode && (!function.getType().isImage() || !pType->isArray())) {
+            if (function.getType().isImage())
                 intermediate.setBindlessImageMode(currentCaller, AstRefTypeFunc);
             else
                 intermediate.setBindlessTextureMode(currentCaller, AstRefTypeFunc);
@@ -5351,6 +5351,11 @@ bool TParseContext::constructorTextureSamplerError(const TSourceLoc& loc, const 
                 error(loc, "sampler-constructor requires the input to be ivec2 or uvec2", token, "");
             return true;
         }
+    }
+
+    if (function.getType().isImage()) {
+        error(loc, "bindless image constructor requires one ivec2 or uvec2", token, "");
+        return true;
     }
 
     // exactly two arguments needed
@@ -10672,6 +10677,11 @@ TIntermTyped* TParseContext::addConstructor(const TSourceLoc& loc, TIntermNode* 
 
     TIntermAggregate* aggrNode = node->getAsAggregate();
     TOperator op = intermediate.mapTypeToConstructorOp(type);
+
+    // A bindless image constructor always takes one integer vector, even when that
+    // vector is itself a constructor or a function call represented by an aggregate.
+    if (op == EOpConstructTextureSampler && type.isImage())
+        return constructBuiltIn(type, op, node->getAsTyped(), loc, false);
 
     // Combined texture-sampler constructors are completely semantic checked
     // in constructorTextureSamplerError()

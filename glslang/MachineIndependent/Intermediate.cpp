@@ -1947,7 +1947,7 @@ TOperator TIntermediate::mapTypeToConstructorOp(const TType& type) const
         op = EOpConstructStruct;
         break;
     case EbtSampler:
-        if (type.getSampler().isCombined())
+        if (type.getSampler().isCombined() || (type.isImage() && !type.isArray()))
             op = EOpConstructTextureSampler;
         break;
     case EbtFloat:
