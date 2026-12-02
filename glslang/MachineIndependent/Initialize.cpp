@@ -2451,14 +2451,18 @@ void TBuiltIns::initialize(int version, EProfile profile, const SpvVersion& spvV
             "\n");
     }
 
+    // Maxwell exposes the barrier subset to older GLSL profiles through the extension.
+    commonBuiltins.append(
+        "void subgroupBarrier();"
+        "void subgroupMemoryBarrier();"
+        "void subgroupMemoryBarrierBuffer();"
+        "void subgroupMemoryBarrierImage();"
+        "\n");
+
     // GL_KHR_shader_subgroup
     if ((profile == EEsProfile && version >= 310) ||
         (profile != EEsProfile && version >= 140)) {
         commonBuiltins.append(
-            "void subgroupBarrier();"
-            "void subgroupMemoryBarrier();"
-            "void subgroupMemoryBarrierBuffer();"
-            "void subgroupMemoryBarrierImage();"
             "bool subgroupElect();"
 
             "bool   subgroupAll(bool);\n"
@@ -4926,10 +4930,7 @@ void TBuiltIns::initialize(int version, EProfile profile, const SpvVersion& spvV
             "void controlBarrierArrive();"
             "void controlBarrierWait();"
             );
-    if ((profile != EEsProfile && version >= 130) || esBarrier)
-        commonBuiltins.append(
-            "void memoryBarrier();"
-            );
+    commonBuiltins.append("void memoryBarrier();");
     if ((profile != EEsProfile && version >= 420) || esBarrier) {
         commonBuiltins.append(
             "void memoryBarrierBuffer();"
@@ -9817,11 +9818,6 @@ void TBuiltIns::identifyBuiltIns(int version, EProfile profile, const SpvVersion
             symbolTable.setFunctionExtensions("shadow2DRectProjGradARB",  1, &E_GL_ARB_shader_texture_lod);
         }
 
-        // E_GL_ARB_shader_image_load_store
-        if (profile != EEsProfile && version < 420)
-            symbolTable.setFunctionExtensions("memoryBarrier", 1, &E_GL_ARB_shader_image_load_store);
-        // All the image access functions are protected by checks on the type of the first argument.
-
         // E_GL_ARB_shader_atomic_counters
         if (profile != EEsProfile && version < 420) {
             symbolTable.setFunctionExtensions("atomicCounterIncrement", 1, &E_GL_ARB_shader_atomic_counters);
@@ -10113,10 +10109,6 @@ void TBuiltIns::identifyBuiltIns(int version, EProfile profile, const SpvVersion
             BuiltInVariable("gl_SubgroupLeMask",       EbvSubgroupLeMask2,     symbolTable);
             BuiltInVariable("gl_SubgroupLtMask",       EbvSubgroupLtMask2,     symbolTable);
 
-            symbolTable.setFunctionExtensions("subgroupBarrier",                 1, &E_GL_KHR_shader_subgroup_basic);
-            symbolTable.setFunctionExtensions("subgroupMemoryBarrier",           1, &E_GL_KHR_shader_subgroup_basic);
-            symbolTable.setFunctionExtensions("subgroupMemoryBarrierBuffer",     1, &E_GL_KHR_shader_subgroup_basic);
-            symbolTable.setFunctionExtensions("subgroupMemoryBarrierImage",      1, &E_GL_KHR_shader_subgroup_basic);
             symbolTable.setFunctionExtensions("subgroupElect",                   1, &E_GL_KHR_shader_subgroup_basic);
             symbolTable.setFunctionExtensions("subgroupAll",                     1, &E_GL_KHR_shader_subgroup_vote);
             symbolTable.setFunctionExtensions("subgroupAny",                     1, &E_GL_KHR_shader_subgroup_vote);
@@ -11346,6 +11338,20 @@ void TBuiltIns::identifyBuiltIns(int version, EProfile profile, const SpvVersion
     symbolTable.relateToOperator("unpack16",        EOpUnpack16);
     symbolTable.relateToOperator("unpack8",         EOpUnpack8);
 
+    // ES uses distinct common symbol tables for fragment and for the other stages.
+    if (language == EShLangFragment || (profile == EEsProfile && language == EShLangVertex)) {
+        if ((profile == EEsProfile && version < 310) || (profile != EEsProfile && version < 420))
+            symbolTable.setFunctionExtensions("memoryBarrier", 1, &E_GL_ARB_shader_image_load_store);
+        symbolTable.setFunctionExtensions("subgroupBarrier", 1, &E_GL_KHR_shader_subgroup_basic);
+        symbolTable.setFunctionExtensions("subgroupMemoryBarrier", 1, &E_GL_KHR_shader_subgroup_basic);
+        symbolTable.setFunctionExtensions("subgroupMemoryBarrierBuffer", 1, &E_GL_KHR_shader_subgroup_basic);
+        symbolTable.setFunctionExtensions("subgroupMemoryBarrierImage", 1, &E_GL_KHR_shader_subgroup_basic);
+    }
+    symbolTable.relateToOperator("subgroupBarrier", EOpSubgroupBarrier);
+    symbolTable.relateToOperator("subgroupMemoryBarrier", EOpSubgroupMemoryBarrier);
+    symbolTable.relateToOperator("subgroupMemoryBarrierBuffer", EOpSubgroupMemoryBarrierBuffer);
+    symbolTable.relateToOperator("subgroupMemoryBarrierImage", EOpSubgroupMemoryBarrierImage);
+
     symbolTable.relateToOperator("controlBarrier",             EOpBarrier);
     symbolTable.relateToOperator("memoryBarrierAtomicCounter", EOpMemoryBarrierAtomicCounter);
     symbolTable.relateToOperator("memoryBarrierImage",         EOpMemoryBarrierImage);
@@ -11716,10 +11722,6 @@ void TBuiltIns::identifyBuiltIns(int version, EProfile profile, const SpvVersion
         // GL_KHR_shader_subgroup
         if ((profile == EEsProfile && version >= 310) ||
             (profile != EEsProfile && version >= 140)) {
-            symbolTable.relateToOperator("subgroupBarrier",                 EOpSubgroupBarrier);
-            symbolTable.relateToOperator("subgroupMemoryBarrier",           EOpSubgroupMemoryBarrier);
-            symbolTable.relateToOperator("subgroupMemoryBarrierBuffer",     EOpSubgroupMemoryBarrierBuffer);
-            symbolTable.relateToOperator("subgroupMemoryBarrierImage",      EOpSubgroupMemoryBarrierImage);
             symbolTable.relateToOperator("subgroupElect",                   EOpSubgroupElect);
             symbolTable.relateToOperator("subgroupAll",                     EOpSubgroupAll);
             symbolTable.relateToOperator("subgroupAny",                     EOpSubgroupAny);
