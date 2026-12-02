@@ -992,6 +992,40 @@ int TScanContext::tokenizeIdentifier()
     }
     keyword = it->second;
 
+    if (parseContext.symbolTable.atBuiltInLevel() || parseContext.extensionTurnedOn(E_GL_ARB_shader_texture_image_samples)) {
+        switch (keyword) {
+        case SAMPLER2DMS: case ISAMPLER2DMS: case USAMPLER2DMS:
+        case SAMPLER2DMSARRAY: case ISAMPLER2DMSARRAY: case USAMPLER2DMSARRAY:
+            afterType = true;
+            return keyword;
+        default:
+            break;
+        }
+    }
+    if (parseContext.symbolTable.atBuiltInLevel()) {
+        switch (keyword) {
+        case SAMPLER1DSHADOW: case SAMPLER2DSHADOW: case SAMPLERCUBESHADOW:
+        case SAMPLER1DARRAYSHADOW: case SAMPLER2DARRAYSHADOW:
+        case SAMPLERCUBEARRAY: case SAMPLERCUBEARRAYSHADOW: case ISAMPLERCUBEARRAY: case USAMPLERCUBEARRAY:
+            afterType = true;
+            return keyword;
+        default:
+            break;
+        }
+    }
+    if (parseContext.symbolTable.atBuiltInLevel() || parseContext.extensionTurnedOn(E_GL_EXT_gpu_shader4)) {
+        switch (keyword) {
+        case ISAMPLER1D: case ISAMPLER2D: case ISAMPLER3D: case ISAMPLERCUBE:
+        case USAMPLER1D: case USAMPLER2D: case USAMPLER3D: case USAMPLERCUBE:
+        case SAMPLER1DARRAY: case SAMPLER2DARRAY: case SAMPLER3D:
+        case ISAMPLER1DARRAY: case ISAMPLER2DARRAY: case USAMPLER1DARRAY: case USAMPLER2DARRAY:
+        case SAMPLERBUFFER: case ISAMPLERBUFFER: case USAMPLERBUFFER:
+            afterType = true;
+            return keyword;
+        default:
+            break;
+        }
+    }
     switch (keyword) {
     case CONST:
     case UNIFORM:

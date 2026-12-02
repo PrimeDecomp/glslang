@@ -3458,9 +3458,21 @@ void TParseContext::builtInOpCheck(const TSourceLoc& loc, const TFunction& fnCan
         break;
     }
 
+    case EOpTextureQueryLod:
+        if (spvVersion.vulkan == 0) {
+            if (fnCandidate[1].type->getBasicType() == EbtFloat16 &&
+                fnCandidate[0].type->getSampler().type != EbtFloat16)
+                requireExtensions(loc, 1, &E_GL_NV_gpu_shader5, feature);
+            if (fnCandidate.getName() == "textureQueryLOD")
+                requireExtensions(loc, 1, &E_GL_ARB_texture_query_lod, feature);
+            else {
+                profileRequires(loc, EEsProfile, 310, nullptr, feature);
+                profileRequires(loc, ~EEsProfile, 400, nullptr, feature);
+            }
+        }
+        [[fallthrough]];
     case EOpTextureProj:
     case EOpSparseTexture:
-    case EOpTextureQueryLod:
         requireDerivativeLayout(loc, fnCandidate.getName().c_str(), false);
         break;
 
@@ -3714,6 +3726,9 @@ void TParseContext::builtInOpCheck(const TSourceLoc& loc, const TFunction& fnCan
         break;
 
     case EOpTextureQuerySamples:
+        if (spvVersion.vulkan == 0)
+            profileRequires(loc, EEsProfile, 320, E_GL_ARB_shader_texture_image_samples, feature);
+        [[fallthrough]];
     case EOpImageQuerySamples:
         // GL_ARB_shader_texture_image_samples
         profileRequires(loc, ~EEsProfile, 450, E_GL_ARB_shader_texture_image_samples, "textureSamples and imageSamples");

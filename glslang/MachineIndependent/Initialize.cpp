@@ -7079,6 +7079,8 @@ void TBuiltIns::initialize(int version, EProfile profile, const SpvVersion& spvV
 
     if (version >= 130)
         add2ndGenerationSamplingImaging(version, profile, spvVersion);
+    if (spvVersion.vulkan == 0)
+        addMaxwellTextureQueries(version, profile);
 
     if ((profile != EEsProfile && version >= 140) ||
         (profile == EEsProfile && version >= 310)) {
@@ -7649,6 +7651,87 @@ void TBuiltIns::add2ndGenerationSamplingImaging(int version, EProfile profile, c
 //
 // Add all the query functions for the given type.
 //
+void TBuiltIns::addMaxwellTextureQueries(int version, EProfile profile)
+{
+    struct Shape {
+        TSamplerDim dim;
+        bool arrayed;
+        const char* suffix;
+        const char* sizeType;
+        const char* coordType;
+        const char* halfCoordType;
+    };
+    static const Shape shapes[] = {
+        {Esd1D, false, "1D", "int", "float", "float16_t"},
+        {Esd2D, false, "2D", "ivec2", "vec2", "f16vec2"},
+        {Esd3D, false, "3D", "ivec3", "vec3", "f16vec3"},
+        {EsdCube, false, "Cube", "ivec2", "vec3", "f16vec3"},
+        {Esd1D, true, "1DArray", "ivec2", "float", "float16_t"},
+        {Esd2D, true, "2DArray", "ivec3", "vec2", "f16vec2"},
+        {EsdCube, true, "CubeArray", "ivec3", "vec3", "f16vec3"},
+        {EsdBuffer, false, "Buffer", "int", nullptr, nullptr}
+    };
+    const bool es = profile == EEsProfile;
+    const TString prefix = es ? "highp " : "";
+    for (const auto type : {EbtFloat, EbtInt, EbtUint}) {
+        TSampler sampler;
+        if (!es && version >= 140) {
+            for (bool shadow : {false, true}) {
+                if (shadow && type != EbtFloat)
+                    continue;
+                sampler.set(type, EsdRect, false, shadow);
+                commonBuiltins.append("ivec2 textureSize(" + TString{sampler.getString()} + ", int);\n");
+            }
+        }
+        if ((es && version >= 300) || (!es && version >= 150 && version < 430)) {
+            for (bool arrayed : {false, true}) {
+                sampler.set(type, Esd2D, arrayed, false, true);
+                commonBuiltins.append(prefix + "int textureSamples(" + TString{sampler.getString()} + ");\n");
+            }
+        }
+    }
+    for (const auto& shape : shapes) {
+        for (const auto type : {EbtFloat, EbtInt, EbtUint}) {
+            for (bool shadow : {false, true}) {
+                if (shadow && (type != EbtFloat || shape.dim == Esd3D || shape.dim == EsdBuffer))
+                    continue;
+                if (es && shape.dim == Esd1D && !shape.arrayed && type == EbtFloat)
+                    continue;
+                TSampler sampler;
+                sampler.set(type, shape.dim, shape.arrayed, shadow);
+                const TString name{sampler.getString()};
+                if (!shadow && !(shape.dim == EsdCube && shape.arrayed)) {
+                    const TString size = prefix + shape.sizeType + " textureSize" + shape.suffix + "(" + name;
+                    commonBuiltins.append(size + (shape.dim == EsdBuffer ? ");\n" : ", int);\n"));
+                }
+                if (shape.dim == EsdBuffer)
+                    continue;
+                // Core desktop queryLevels declarations already cover these types from 4.30.
+                if (es || version < 430)
+                    commonBuiltins.append(prefix + "int textureQueryLevels(" + name + ");\n");
+                for (const bool extensionSpelling : {false, true}) {
+                    if (extensionSpelling ? es : (es ? version < 310 : version < 400))
+                        continue;
+                    const TString base = prefix + "vec2 " +
+                        (extensionSpelling ? "textureQueryLOD(" : "textureQueryLod(") + name + ", ";
+                    const TString full = base + shape.coordType + ");\n";
+                    const bool existing = !es && version >= 150;
+                    if (!existing) {
+                        stageBuiltins[EShLangFragment].append(full);
+                        stageBuiltins[EShLangCompute].append(full);
+                    }
+                    // Non-fragment NVN entry points accept unused LOD expressions; a live
+                    // result requires fragment derivatives in the Maxwell backend.
+                    for (const auto stage : {EShLangVertex, EShLangTessControl, EShLangTessEvaluation, EShLangGeometry})
+                        stageBuiltins[stage].append(full);
+                    if (version >= 310)
+                        stageBuiltins[EShLangFragment].append(base + shape.halfCoordType + ");\n");
+                }
+            }
+        }
+    }
+}
+
 void TBuiltIns::addQueryFunctions(TSampler sampler, const TString& typeName, int version, EProfile profile)
 {
     //
@@ -11351,6 +11434,18 @@ void TBuiltIns::identifyBuiltIns(int version, EProfile profile, const SpvVersion
     symbolTable.relateToOperator("subgroupMemoryBarrier", EOpSubgroupMemoryBarrier);
     symbolTable.relateToOperator("subgroupMemoryBarrierBuffer", EOpSubgroupMemoryBarrierBuffer);
     symbolTable.relateToOperator("subgroupMemoryBarrierImage", EOpSubgroupMemoryBarrierImage);
+
+    if (spvVersion.vulkan == 0) {
+        for (const char* alias : {"textureSize1D", "textureSize2D", "textureSize3D", "textureSizeCube",
+                                  "textureSize1DArray", "textureSize2DArray", "textureSizeBuffer"}) {
+            if (language == EShLangFragment || (profile == EEsProfile && language == EShLangVertex))
+                symbolTable.setFunctionExtensions(alias, 1, &E_GL_EXT_gpu_shader4);
+            symbolTable.relateToOperator(alias, EOpTextureQuerySize);
+        }
+        if ((language == EShLangFragment || (profile == EEsProfile && language == EShLangVertex)) &&
+            (profile == EEsProfile ? version < 310 : version < 430))
+            symbolTable.setFunctionExtensions("textureQueryLevels", 1, &E_GL_ARB_texture_query_levels);
+    }
 
     symbolTable.relateToOperator("controlBarrier",             EOpBarrier);
     symbolTable.relateToOperator("memoryBarrierAtomicCounter", EOpMemoryBarrierAtomicCounter);
