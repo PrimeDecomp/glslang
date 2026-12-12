@@ -738,6 +738,7 @@ INSTANTIATE_TEST_SUITE_P(
 INSTANTIATE_TEST_SUITE_P(
     Glsl, CompileVulkan1_1ToSpirvTest,
     ::testing::ValuesIn(std::vector<std::string>({
+        "spv.amdx.multiLevelAccelerationStructure.spirv13.Error.comp",
         "spv.1.3.8bitstorage-ubo.vert",
         "spv.1.3.8bitstorage-ssbo.vert",
         "spv.1.3.coopmat.comp",
@@ -752,6 +753,7 @@ INSTANTIATE_TEST_SUITE_P(
         "spv.float16NoRelaxed.vert",
         "spv.float32.frag",
         "spv.float64.frag",
+        "spv.float64_Error.frag",
         "spv.bufferReference.memoryModel.block.comp",
         "spv.bufferReference.memoryModel.unqualified.comp",
         "spv.bufferReference.memoryModel.volatile.comp",
@@ -818,6 +820,7 @@ INSTANTIATE_TEST_SUITE_P(
         "spv.bufferhandle10.frag",
         "spv.coopmat.comp",
         "spv.coopmat_Error.comp",
+        "spv.coopmatNV_shapeError.comp",
         "spv.coopmatKHR.comp",
         "spv.coopmat_armlayout.comp",
         "spv.coopmatKHR_arithmetic.comp",
@@ -910,6 +913,15 @@ INSTANTIATE_TEST_SUITE_P(
         "rayQuery-opacityMicromapRayQueryModeForce2State.comp",
         "rayQuery-opacityMicromapRayQueryMode.Error.comp",
         "rayQuery-opacityMicromapRayQueryModeNonConst.Error.comp",
+        "spv.amdx.mlas.rchit",
+        "spv.amdx.mlas.comp",
+        "spv.amdx.multiLevelAccelerationStructure.rchit",
+        "spv.amdx.multiLevelAccelerationStructure.rahit",
+        "spv.amdx.multiLevelAccelerationStructure.rint",
+        "spv.amdx.multiLevelAccelerationStructure.comp",
+        "spv.amdx.multiLevelAccelerationStructure.Error.rchit",
+        "spv.amdx.multiLevelAccelerationStructure.Error.rgen",
+        "spv.amdx.multiLevelAccelerationStructure.Error.comp",
         "spv.ext.AnyHitShader.rahit",
         "spv.ext.AnyHitShader_Errors.rahit",
         "spv.ext.ClosestHitShader.rchit",
@@ -1008,6 +1020,7 @@ INSTANTIATE_TEST_SUITE_P(
         "spv.nv.lss-allops.frag",
         "spv.nv.lss-spheregeomcap.rgen",
         "spv.nv.lss-lssgeomcap.rgen",
+        "spv.nv.lss-committed.Error.rgen",
 
         // SPV_EXT_descriptor_heap
 
@@ -1025,6 +1038,7 @@ INSTANTIATE_TEST_SUITE_P(
         "spv.descriptorHeap.HeapStrideNotHeap.error.comp",
         "spv.descriptorHeap.HeapStrideNotPow2.error.comp",
         "spv.descriptorHeap.PushConstant.comp",
+        "spv.descriptorHeap.SwizzleStore.comp",
         "spv.tensorARM.descriptorHeap.comp",
         "spv.descriptorHeap.valid.frag",
         "spv.descriptorHeap.heaps.frag",
@@ -1044,6 +1058,7 @@ INSTANTIATE_TEST_SUITE_P(
         "spv.structuredDescriptorHeap.LayoutQualifiers.comp",
         "spv.structuredDescriptorHeap.MemberOffset.comp",
         "spv.structuredDescriptorHeap.MemberOffset.error.comp",
+        "spv.structuredDescriptorHeap.OpaqueBlockMember.error.frag",
         "spv.structuredDescriptorHeap.ReadOnly.comp",
         "spv.structuredDescriptorHeap.ReadOnly.error.comp",
         "spv.structuredDescriptorHeap.RuntimeArrayResource.vert",
@@ -1237,6 +1252,7 @@ INSTANTIATE_TEST_SUITE_P(
         "spv.khrComputeShaderDerivativesNoLayout.comp",
         "spv.khrComputeShaderDerivativesBoth.comp",
         "spv.khrComputeShaderDerivativesBadSize.comp",
+        "spv.khrComputeShaderDerivativesDouble.comp",
         "spv.viewportArray2.perVertex.vulkan.tesc",
     })),
     FileNameAsCustomTestSuffix
